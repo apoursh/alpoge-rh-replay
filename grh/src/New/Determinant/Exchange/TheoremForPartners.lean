@@ -691,25 +691,15 @@ lemma exists_quotMeasure_mul_eq_mul_integral_pairTheta (μ : InfinitePlace E →
   -- The vector `x` lies in the Fock space `ℂ` of `(J, 0)`, and `ξ` is its value.
   refine ⟨C, θ (J.hom Z) (integrated (J.hom Z) x (J.hom Z).vacElem), fun 𝔠 ↦ ?_⟩
   obtain ⟨c, hc, h_exchange⟩ := h_all 𝔠
-  have h_size :
-      C * ‖c‖ ^ 2 = lValueProdInt 𝔠 (-k) * equalRankThetaRatio (hyperbolicSum Unit X) 𝔠 v := by
-    simpa [hm] using hc
-  refine ⟨c, h_size, fun g ↦ ?_⟩
-  let γ : AutChar E := rankTwist 𝔠.character⁻¹ m
+  refine ⟨c, by simpa [hm] using hc, fun g ↦ ?_⟩
   let Φ : Matrix Empty m (LocProd 𝔠.ramifiedPlaces) → ℂ :=
     stdRowDatum (sumEmpty m Empty) 𝔠.semilocalChar 1
-  let Ψ : Matrix m m (LocProd 𝔠.ramifiedPlaces) → ℂ := stdColDatum 𝔠.semilocalChar 1
-  have h_locally_const : IsLocallyConstant Ψ :=
-    (stdColDatum_mem_schwartzBruhat 𝔠.semilocalChar .one).1
-  have h_matched : AreMatched SemilocalField.O (sumEmpty m Empty) 𝔠.semilocalChar Φ Ψ :=
-    areMatched_stdRowDatum_stdColDatum (sumEmpty m Empty) .one
-  have h_identity : thetaIntegral J Z γ 1 (localDatum J Z x Φ 𝔠.readsAt) g =
-      c * ∫ h : G E (1 : m → ℤˣ), pairTheta J J γ γ (localDatum J J y Ψ 𝔠.readsAt) (h, g)
-        ∂J.quotMeasure :=
-    h_exchange Φ Ψ h_locally_const h_matched g
   -- On the zero space the theta kernel only reads `Φ 0`, which is `1`.
   have h_value : Φ 0 = 1 := stdColDatum_one_one 𝔠
-  simpa [thetaIntegral, pairTheta_target_zero, Z, h_value] using h_identity
+  simpa [thetaIntegral, Z, pairTheta_target_zero, h_value] using
+    h_exchange Φ (stdColDatum 𝔠.semilocalChar 1)
+      (stdColDatum_mem_schwartzBruhat 𝔠.semilocalChar .one).1
+      (areMatched_stdRowDatum_stdColDatum (sumEmpty m Empty) .one) g
 
 /-- The exchange identity used twice. Let `J` be positive definite of rank `2 k`, let `Y = H ⊕ X`,
 with `H` a hyperbolic plane, split adaptedly over `J` with `1 + q` planes, where `q` is the number
