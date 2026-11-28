@@ -79,6 +79,13 @@ lemma theta_vacElem_of_isEmpty (W : Space E n s) [IsEmpty n] : W.θ W.vacElem = 
   rw [theta_apply, vacElem_apply_eq_prod_lineTheta (fun _ ↦ Subsingleton.elim _ _), univ_eq_empty,
     Finset.prod_empty]
 
+/-- If the pair's homomorphism space has rank zero, the Weil action reduces to the character. -/
+lemma pairTheta_of_isEmpty_hom {m : Type} [Fintype m] [DecidableEq m] {t : m → ℤˣ}
+    [IsEmpty (m × n)] (W : Space E n s) (V : Space E m t) (α β : AutChar E)
+    (f : 𝒮 (W.hom V)) (p : G E s × G E t) :
+    pairTheta W V α β f p = pairChar α β p * (W.hom V).θ f := by
+  simp [pairTheta, pairWeil_apply, Subsingleton.eq_one (G.onHom p)]
+
 /-- Take the datum with the Fock vector `x` as archimedean part and the function `Φ` at the ramified
 places of `𝔠`. The theta kernel of the pair `(W, 0)`, twisted by characters `α`, `β` of `[U(1)]`,
 at this datum and at adelic unitary elements `(g, h)` is `β (det g)⁻¹ * Φ 0` times the theta
@@ -90,14 +97,9 @@ lemma pairTheta_target_zero (W : Space E n s) (α β : AutChar E) {μ : Infinite
     pairTheta W (stdSpace E Empty) α β (localDatum W (stdSpace E Empty) x Φ 𝔠.readsAt) (g, h) =
       (β.val g.det : ℂ)⁻¹ * Φ 0 * (W.hom (stdSpace E Empty)).θ
         ((W.hom (stdSpace E Empty)).integrated x (W.hom (stdSpace E Empty)).vacElem) := by
-  -- The space `H` of homomorphisms is `0`: the group acts trivially and `Φ` is read at `0`.
-  set H : Space E (Empty × n) (homSigns s 1) := W.hom (stdSpace E Empty)
-  have h_datum : localDatum W (stdSpace E Empty) x Φ 𝔠.readsAt =
-      H.integrated x (Φ 0 • H.vacElem) := by
-    rw [localDatum, schrodingerOp_vacElem_of_isEmpty, congrArg Φ (Subsingleton.eq_zero _)]
-  rw [pairTheta, pairWeil_apply, Subsingleton.eq_one (G.onHom (g, h)), h_datum,
-    Subsingleton.eq_one h]
-  simp [H, mul_assoc]
+  rw [pairTheta_of_isEmpty_hom, localDatum, schrodingerOp_vacElem_of_isEmpty,
+    congrArg Φ (Subsingleton.eq_zero _), pairChar_apply, Subsingleton.eq_one h]
+  simp [mul_assoc]
 
 /-- The theta kernel of the pair `(0, W)` twisted by `α` and `β`, at the datum with the vacuum as
 archimedean part and the function `Ψ` at the ramified places of `𝔠`, is `α (det g) * Ψ 0`. -/
@@ -107,14 +109,9 @@ lemma pairTheta_source_zero (W : Space E n s) (α β : AutChar E) {μ : Infinite
     pairTheta (stdSpace E Empty) W α β
         (localDatum (stdSpace E Empty) W vacVector Ψ 𝔠.readsAt) (h, g) =
       α.val g.det * Ψ 0 := by
-  -- The space `H` of homomorphisms is `0`: the group acts trivially and `Ψ` is read at `0`.
-  let H : Space E (n × Empty) (homSigns 1 s) := (stdSpace E Empty).hom W
-  have h_datum : localDatum (stdSpace E Empty) W vacVector Ψ 𝔠.readsAt = Ψ 0 • H.vacElem := by
-    rw [localDatum, schrodingerOp_vacElem_of_isEmpty, congrArg Ψ (Subsingleton.eq_zero _)]
-    simp only [H, map_smul, projReal_eq_self_of_mem_finitePart, vacElem_mem_finitePart]
-  rw [pairTheta, pairWeil_apply, Subsingleton.eq_one (G.onHom (h, g)), h_datum,
-    Subsingleton.eq_one h, map_one, one_apply_eq_self, map_smul, map_smul,
-    theta_vacElem_of_isEmpty H]
+  rw [pairTheta_of_isEmpty_hom, localDatum, schrodingerOp_vacElem_of_isEmpty,
+    congrArg Ψ (Subsingleton.eq_zero _), pairChar_apply, Subsingleton.eq_one h, map_smul, map_smul,
+    projReal_eq_self_of_mem_finitePart vacElem_mem_finitePart, theta_vacElem_of_isEmpty]
   simp
 
 /-- For the pair `(W, 0)`, the theta integral at `1` of the datum with the vacuum as archimedean
@@ -124,12 +121,9 @@ lemma thetaLarge_stdSpace_empty_vacVector_one (W : Space E n s) {μ : InfinitePl
     (𝔠 : SplitTameChar E μ) (Φ : Matrix Empty n (LocProd 𝔠.ramifiedPlaces) → ℂ) :
     thetaLarge W (stdSpace E Empty) 𝔠 vacVector Φ 1 =
       (stdSpace E Empty).quotMeasure.real univ * Φ 0 := by
-  have h_kernel (h : G E (1 : Empty → ℤˣ)) :
-      pairTheta W (stdSpace E Empty) (rankTwist 𝔠.character⁻¹ n) (rankTwist 𝔠.character⁻¹ n)
-        (localDatum W (stdSpace E Empty) vacVector Φ 𝔠.readsAt) (1, h) = Φ 0 := by
-    simp only [pairTheta_target_zero, map_one, Circle.coe_one, inv_one, one_mul,
-      projReal_eq_self_of_mem_finitePart, vacElem_mem_finitePart, theta_vacElem_of_isEmpty, mul_one]
-  simp only [thetaLarge, thetaIntegral, h_kernel, integral_const, Complex.real_smul]
+  simp only [thetaLarge, thetaIntegral, pairTheta_target_zero, map_one, Circle.coe_one, inv_one,
+    one_mul, projReal_eq_self_of_mem_finitePart, vacElem_mem_finitePart, theta_vacElem_of_isEmpty,
+    mul_one, integral_const, Complex.real_smul]
 
 end RankZero
 
