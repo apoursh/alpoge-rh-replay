@@ -102,9 +102,10 @@ def geomPoints : Over (Spec R) ⥤ PointFunctor where
     ext B x
     exact baseChangeOf.ext (congrArg ULift.up (Category.assoc ..).symm) fun _ ↦ rfl
 
-/-- An algebra automorphism of the coefficient ring acts on geometric points by base change. -/
+/-- An algebra automorphism of the coefficient ring acts on geometric points by base change.
+The point object is written as it appears in the contravariant cohomology functor. -/
 abbrev geomPoints.autTransition (X : Over (Spec R)) (g : Ω ≃ₐ[R] Ω) :
-    (geomPoints R Ω).obj X ⟶ (geomPoints R Ω).obj X :=
+    ((geomPoints R Ω).op.obj ⟨X⟩).unop ⟶ ((geomPoints R Ω).op.obj ⟨X⟩).unop :=
   baseChangeTransition (pointsToBase X.hom) (CommRingCat.ofHom g) (by ext r; exact g.commutes r)
 
 /-- Geometric `ℓ`-adic cohomology in degree `n`: `X ↦ ℚ_ℓ ⊗ H^n(X ×_R Ω, ℤ_ℓ)`. -/
@@ -132,9 +133,8 @@ def ellAdicCohom.galoisAction (X : Over (Spec R)) (n : ℕ) :
         have h_tr : tr g ≫ tr g' = tr (g * g') := by
           ext B z
           exact baseChangeOf.ext rfl fun _ ↦ rfl
-        change ellAdicPull n (freeAb.map (mapOnTests (tr (g * g')))) x = _
-        rw [← h_tr, ← ellAdicPull.comp_onTests]
-        rfl }
+        exact (congrArg (fun u ↦ ellAdicPull n (freeAb.map (mapOnTests u)) x) h_tr.symm).trans
+          (ellAdicPull.comp_onTests (tr g) (tr g') x).symm }
     (MulSemiringAction.toAlgAut Γ R Ω)
 
 /-- Pull-back along a map `f : X ⟶ Y` of `R`-schemes commutes with the action of `Γ`. -/
@@ -143,7 +143,7 @@ lemma ellAdicCohom.map_galoisAction {X Y : Over (Spec R)} (f : X ⟶ Y) (g : Γ)
     (ellAdicCohom R Ω n).map f.op (galoisAction R Ω Γ Y n g x) =
       galoisAction R Ω Γ X n g ((ellAdicCohom R Ω n).map f.op x) := by
   -- both sides are pull-backs along a composite, and the two composites are the same map
-  let fm := (geomPoints R Ω).map f
+  let fm := ((geomPoints R Ω).op.map f.op).unop
   let tr (Z : Over (Spec R)) := geomPoints.autTransition R Ω Z (MulSemiringAction.toAlgAut Γ R Ω g)
   have h_comm : fm ≫ tr Y = tr X ≫ fm := by
     ext B z
