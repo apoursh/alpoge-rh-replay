@@ -132,7 +132,8 @@ def lake_hashes(prefix, paths, work):
     source, jobs, output = work / "Hash.lean", work / "hash-jobs.jsonl", work / "hashes.jsonl"
     source.write_text(HASH_SOURCE)
     jobs.write_text("".join(json.dumps({"file": str(path)}) + "\n" for path in paths))
-    library = prefix / "lib/lean/libLake_shared.so"
+    suffix = ".dylib" if sys.platform == "darwin" else ".so"
+    library = prefix / "lib/lean" / ("libLake_shared" + suffix)
     subprocess.run([str(prefix / "bin/lean"), f"--load-dynlib={library}", "--run", str(source), str(jobs),
                     str(output)], cwd=work, check=True)
     return {row["file"]: row["actual"] for row in map(json.loads, output.read_text().splitlines())}
