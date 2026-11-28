@@ -21,6 +21,9 @@ is definite of large rank and `Y` is killed by a Hecke polynomial at a suitable 
   the adelic unitary group of signs `t`, of rank `card m`, that is spherical at the split place
   `w` of norm `q`. If the Hecke polynomial at `w`, taken at a point `X` with
   `q ^ (card m + 1) * |X| ≤ 1`, kills `F`, then `F` is zero.
+* `New.SiegelWeil.rank_one_hecke_vanishing_radius_iff`: in rank one the largest such open disk
+  has radius one, by the product estimate
+  `New.SiegelWeil.eq_zero_of_heckePolyOp_eq_zero_of_prod_lt_two`.
 
 ## The steps of the argument
 
@@ -61,13 +64,13 @@ variable {E r n m p : Type} [Field E] [CMType E] [WeilData E] [Fintype r] [Decid
   {Y : G E (1 : n → ℤˣ) → ℂ}
 
 omit [WeilData E] in
-/-- Small roots: let `F` be a bounded function on the adelic unitary group of signs `t`, of rank
-`card m`, that is spherical at the split place `w` of norm `q`. If the Hecke polynomial at `w`,
-taken at a point `X` with `q ^ (card m + 1) * |X| ≤ 1`, kills `F`, then `F` is zero. -/
-lemma eq_zero_of_heckePolyOp_eq_zero {F : G E t → ℂ} {w : FinPlace E} {X : ℂ} (hw : w.IsSplit)
+/-- A bounded spherical function annihilated by the Hecke polynomial at a split place of norm
+`q` vanishes if the product of `1 + q ^ j * |X|` for `0 ≤ j < card m` is less than two. -/
+lemma eq_zero_of_heckePolyOp_eq_zero_of_prod_lt_two {F : G E t → ℂ} {w : FinPlace E} {X : ℂ}
+    (hw : w.IsSplit)
     (hF_sph : F ∈ sphericalAt (finRightRep E t) w) (hF : heckePolyOp (finRightRep E t) hw X F = 0)
-    (hX : w.q ^ (card m + 1) * ‖X‖ ≤ 1) (hF_bdd : BddAbove (.range fun g : G E t ↦ ‖F g‖)) :
-    F = 0 := by
+    (hX : ∏ j ∈ range (card m), (1 + w.q ^ j * ‖X‖) < 2)
+    (hF_bdd : BddAbove (.range fun g : G E t ↦ ‖F g‖)) : F = 0 := by
   -- The relation `hF` is a sum of translations, one for each subspace `U` of `𝔽_w ^ m`, and the
   -- term `U = ⊥` has coefficient one. The total weight of all terms is below two, so `‖F‖` is at
   -- most a combination of its translates of total weight below one.
@@ -75,20 +78,12 @@ lemma eq_zero_of_heckePolyOp_eq_zero {F : G E t → ℂ} {w : FinPlace E} {X : �
     (1, ofSplitPlace hw (transposeGL (basicCosetRep U)))
   have h_rel (g : G E t) : ∑ U, heckePolyCoeff X U * F (g * cosetRep U) = 0 := by
     simpa [heckePolyOp_eq_sum hw hF_sph] using congrFun hF g
-  have h_geom : (∑ j ∈ range (card m), w.q ^ j : ℝ) ≤ w.q ^ card m :=
-    mod_cast (Nat.geomSum_lt w.one_lt_q fun _ ↦ mem_range.1).le
-  have h_half : w.q ^ card m * ‖X‖ ≤ 1 / 2 := by
-    have hq : (2 : ℝ) ≤ w.q := mod_cast w.one_lt_q
-    rw [pow_succ', mul_assoc] at hX
-    nlinarith [(by positivity : 0 ≤ w.q ^ card m * ‖X‖)]
   -- The `q`-binomial theorem at the point `-‖X‖` computes the total weight.
   have h_weight : ∑ U : Submodule (ResField w) (m → ResField w), ‖heckePolyCoeff X U‖ < 2 :=
     calc _ = ∏ j ∈ range (card m), (1 + w.q ^ j * ‖X‖) := by
           simpa [← Complex.ofReal_inj, heckePolyCoeff, card_ResField] using
             q_binomial_submodule m (ResField w) ⊤ (-‖X‖)
-      _ ≤ exp (∑ j ∈ range (card m), w.q ^ j * ‖X‖) := prod_one_add_le_exp_sum _ (by bound)
-      _ ≤ exp (1 / 2) := by grw [← sum_mul, h_geom, h_half]
-      _ < 2 := (lt_log_iff_exp_lt two_pos).1 (by linarith [log_two_gt_d9])
+      _ < 2 := hX
   -- Isolate the term `U = ⊥` of the relation at `g / cosetRep ⊥`.
   have h_isolate (g : G E t) :
       2 * ‖F g‖ ≤ ∑ U, ‖heckePolyCoeff X U‖ * ‖F (g / cosetRep ⊥ * cosetRep U)‖ := by
@@ -96,6 +91,48 @@ lemma eq_zero_of_heckePolyOp_eq_zero {F : G E t → ℂ} {w : FinPlace E} {X : �
       norm_sum_le (univ.erase ⊥) fun U ↦ heckePolyCoeff X U * F (g / cosetRep ⊥ * cosetRep U)
   exact funext fun g ↦ norm_le_zero_iff.1 (maximum_principle hF_bdd (heckePolyCoeff X)
     (fun g U ↦ g / cosetRep ⊥ * cosetRep U) h_weight h_isolate g)
+
+omit [WeilData E] in
+/-- In rank one, the largest open disk about zero on which a Hecke equation forces a bounded
+spherical function to vanish has radius one. The constant function has Hecke root one. -/
+lemma rank_one_hecke_vanishing_radius_iff {w : FinPlace E} (hw : w.IsSplit) (hm : card m = 1) (R : ℝ) :
+    (∀ (X : ℂ) (F : G E t → ℂ), ‖X‖ < R → F ∈ sphericalAt (finRightRep E t) w →
+      heckePolyOp (finRightRep E t) hw X F = 0 → BddAbove (.range fun g ↦ ‖F g‖) → F = 0) ↔
+      R ≤ 1 := by
+  constructor
+  · contrapose!
+    intro hR
+    use 1, fun _ ↦ (1 : ℂ)
+    have h_const := hasHeckePolynomial_qPochhammer («π» := finRightRep E t) hw
+      (v := fun _ ↦ (1 : ℂ)) (fun _ ↦ rfl)
+    refine ⟨by simpa using hR, h_const.1, ?_, ?_, ?_⟩
+    · simpa [qPochhammer, hm] using h_const.2 1
+    · exact ⟨1, by simp⟩
+    · intro h
+      simpa using congrFun h (1 : G E t)
+  · intro hR X F hX hs hF hb
+    refine eq_zero_of_heckePolyOp_eq_zero_of_prod_lt_two hw hs hF ?_ hb
+    simpa [hm] using (by linarith : 1 + ‖X‖ < 2)
+
+omit [WeilData E] in
+/-- Small roots: let `F` be a bounded function on the adelic unitary group of signs `t`, of rank
+`card m`, that is spherical at the split place `w` of norm `q`. If the Hecke polynomial at `w`,
+taken at a point `X` with `q ^ (card m + 1) * |X| ≤ 1`, kills `F`, then `F` is zero. -/
+lemma eq_zero_of_heckePolyOp_eq_zero {F : G E t → ℂ} {w : FinPlace E} {X : ℂ} (hw : w.IsSplit)
+    (hF_sph : F ∈ sphericalAt (finRightRep E t) w) (hF : heckePolyOp (finRightRep E t) hw X F = 0)
+    (hX : w.q ^ (card m + 1) * ‖X‖ ≤ 1) (hF_bdd : BddAbove (.range fun g : G E t ↦ ‖F g‖)) :
+    F = 0 := by
+  refine eq_zero_of_heckePolyOp_eq_zero_of_prod_lt_two hw hF_sph hF ?_ hF_bdd
+  have h_geom : (∑ j ∈ range (card m), w.q ^ j : ℝ) ≤ w.q ^ card m :=
+    mod_cast (Nat.geomSum_lt w.one_lt_q fun _ ↦ mem_range.1).le
+  have h_half : w.q ^ card m * ‖X‖ ≤ 1 / 2 := by
+    have hq : (2 : ℝ) ≤ w.q := mod_cast w.one_lt_q
+    rw [pow_succ', mul_assoc] at hX
+    nlinarith [(by positivity : 0 ≤ w.q ^ card m * ‖X‖)]
+  calc ∏ j ∈ range (card m), (1 + w.q ^ j * ‖X‖)
+      ≤ exp (∑ j ∈ range (card m), w.q ^ j * ‖X‖) := prod_one_add_le_exp_sum _ (by bound)
+      _ ≤ exp (1 / 2) := by grw [← sum_mul, h_geom, h_half]
+      _ < 2 := (lt_log_iff_exp_lt two_pos).1 (by linarith [log_two_gt_d9])
 
 /-- The descent of a function `Y` on `U(T)(𝔸)` to `U(S)(𝔸)` by the datum `φ` is the integral of `Y`
 against the theta kernel of `φ` over the adelic quotient of `U(T)`. -/
