@@ -243,13 +243,13 @@ lemma jetSize_mem_Icc {y : ℕ} (hya : y ≤ D.a) :
           gcongr
           grw [Nat.factorial_le_pow, Nat.cast_pow, hya, ha]
       _ = y * (2 * D.logB) := by simp
-  obtain ⟨h_log_lower, h_log_upper⟩ :
-      log (D.M / P.bigOmega D.towerExp) ∈ Set.Icc (20 * D.logB) (23 * D.logB) :=
-    D.log_M_div_bigOmega_mem_Icc
-  have h_lower : y * (20 * D.logB) ≤ y * log (D.M / P.bigOmega D.towerExp) := by gcongr
-  have h_upper : y * log (D.M / P.bigOmega D.towerExp) ≤ y * (23 * D.logB) := by gcongr
+  obtain ⟨h_lower, h_upper⟩ :=
+    (monotone_mul_left_of_nonneg (Nat.cast_nonneg (α := ℝ) y)).mapsTo_Icc
+      D.log_M_div_bigOmega_mem_Icc
   rw [jetSize]
-  constructor <;> linarith [log_natCast_nonneg y.factorial]
+  constructor
+  · linarith only [h_lower, log_natCast_nonneg y.factorial]
+  · linarith only [h_upper, h_fact]
 
 /-- For a place `τ` of weight `y = D.weight τ`, the difference `s_∞(y) - s_fin(y, τ)` lies between
 `y log b` and `25 y log b`. -/
@@ -257,13 +257,10 @@ lemma jetSize_sub_primeSum_mem_Icc (τ : D.Φ) :
     D.jetSize (D.weight τ) - D.primeSum (D.weight τ) τ ∈
       Set.Icc (D.weight τ * D.logB) (25 * D.weight τ * D.logB) := by
   have hκa : (D.weight τ : ℝ) ≤ D.a := D.le_of_hasLogBound
-  obtain ⟨h_jet_lower, h_jet_upper⟩ : D.jetSize (D.weight τ) ∈
-      Set.Icc (20 * D.weight τ * D.logB) (25 * D.weight τ * D.logB) :=
-    D.jetSize_mem_Icc (mod_cast hκa)
-  obtain ⟨h_prime_lower, h_prime_upper⟩ :
-      D.primeSum (D.weight τ) τ ∈ Set.Icc 0 (D.weight τ * D.logB) :=
-    D.primeSum_mem_Icc (Nat.cast_nonneg _) hκa τ
-  constructor <;> linarith
+  obtain ⟨h_jet_lower, h_jet_upper⟩ := D.jetSize_mem_Icc (y := D.weight τ) (mod_cast hκa)
+  obtain ⟨h_prime_lower, h_prime_upper⟩ := D.primeSum_mem_Icc (Nat.cast_nonneg _) hκa τ
+  refine ⟨?_, (sub_le_self _ h_prime_lower).trans h_jet_upper⟩
+  linarith only [h_jet_lower, h_prime_lower, h_prime_upper]
 
 /-- The direction amount `D.directionAmount = ∑_τ (s_∞(κ(τ)) - s_fin(κ(τ), τ))`, summed over all `f`
 places with weights `κ`, lies between `b #Φ_a` and `25 f b log b`. -/
