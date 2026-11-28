@@ -70,6 +70,15 @@ lemma ellAdicPull.comp {M N K : AbFunctor TestRing} (α : M ⟶ N) (β : N ⟶ K
   | tmul r y => simp [ellAdicPull, H.mapₗ, H.map_comp]
   | add x y hx hy => simp [hx, hy]
 
+/-- Restriction to test rings and the free abelian group functor preserve composition,
+so pullback on the cohomology of point functors reverses it. -/
+lemma ellAdicPull.comp_onTests {X Y Z : PointFunctor} (f : X ⟶ Y) (g : Y ⟶ Z)
+    (x : ℚ_[ℓ] ⊗[ℤ_[ℓ]] H (freeAb.obj (testIncl ⋙ Z)) ellAdicCoeff n) :
+    ellAdicPull n (freeAb.map (mapOnTests f)) (ellAdicPull n (freeAb.map (mapOnTests g)) x) =
+      ellAdicPull n (freeAb.map (mapOnTests (f ≫ g))) x := by
+  rw [ellAdicPull.comp]
+  simp only [mapOnTests, Functor.whiskerLeft_comp, freeAb.map_comp]
+
 /-- The functor of points (a functor from commutative rings to types, `PointFunctor`) of the base
 change `X ×_R Ω` of a scheme `X` over `R`. -/
 def geomPoints : Over (Spec R) ⥤ PointFunctor where
@@ -93,6 +102,12 @@ def geomPoints : Over (Spec R) ⥤ PointFunctor where
     ext B x
     exact baseChangeOf.ext (congrArg ULift.up (Category.assoc ..).symm) fun _ ↦ rfl
 
+/-- An algebra automorphism of the coefficient ring acts on geometric points by base change.
+The point object is written as it appears in the contravariant cohomology functor. -/
+abbrev geomPoints.autTransition (X : Over (Spec R)) (g : Ω ≃ₐ[R] Ω) :
+    ((geomPoints R Ω).op.obj ⟨X⟩).unop ⟶ ((geomPoints R Ω).op.obj ⟨X⟩).unop :=
+  baseChangeTransition (pointsToBase X.hom) (CommRingCat.ofHom g) (by ext r; exact g.commutes r)
+
 /-- Geometric `ℓ`-adic cohomology in degree `n`: `X ↦ ℚ_ℓ ⊗ H^n(X ×_R Ω, ℤ_ℓ)`. -/
 def ellAdicCohom (n : ℕ) : (Over (Spec R))ᵒᵖ ⥤ ModuleCat ℚ_[ℓ] :=
   (geomPoints R Ω).op ⋙
@@ -104,35 +119,22 @@ def ellAdicCohom (n : ℕ) : (Over (Spec R))ᵒᵖ ⥤ ModuleCat ℚ_[ℓ] :=
           rw [show mapOnTests (𝟙 X.unop) = 𝟙 _ from Functor.whiskerLeft_id testIncl,
             freeAb.map_id, H.map_id]
       map_comp f g := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-        (congrArg (fun u ↦ ellAdicPull n u x) <| by
-          dsimp only [mapOnTests]
-          rw [unop_comp, Functor.whiskerLeft_comp, freeAb.map_comp]).trans
-          (ellAdicPull.comp _ _ x).symm }
+        (ellAdicPull.comp_onTests g.unop f.unop x).symm }
 
 /-- The action on `H^n(X ×_R Ω)` of a group `Γ` acting on `Ω` by `R`-algebra automorphisms. -/
 def ellAdicCohom.galoisAction (X : Over (Spec R)) (n : ℕ) :
     Representation ℚ_[ℓ] Γ (ellAdicCohom R Ω n ⟨X⟩) :=
   -- an `R`-automorphism `g` of `Ω` acts on the points over `Ω`, hence on their cohomology
+  let tr := geomPoints.autTransition R Ω X
   MonoidHom.comp
-    { toFun (g : Ω ≃ₐ[R] Ω) :=
-        ellAdicPull n (freeAb.map (mapOnTests (baseChangeTransition _ (CommRingCat.ofHom g)
-          (by ext r; exact g.commutes r))))
+    { toFun (g : Ω ≃ₐ[R] Ω) := ellAdicPull n (freeAb.map (mapOnTests (tr g)))
       map_one' := congr($((ellAdicCohom R Ω n).map_id (Opposite.op X)).hom)
       map_mul' g g' := LinearMap.ext fun x ↦ by
-        let tr (h : Ω ≃ₐ[R] Ω) :
-            ((geomPoints R Ω).op.obj ⟨X⟩).unop ⟶ ((geomPoints R Ω).op.obj ⟨X⟩).unop :=
-          baseChangeTransition (pointsToBase X.hom) (CommRingCat.ofHom h)
-            (by ext r; exact h.commutes r)
         have h_tr : tr g ≫ tr g' = tr (g * g') := by
           ext B z
           exact baseChangeOf.ext rfl fun _ ↦ rfl
-        have h_free : freeAb.map (mapOnTests (tr (g * g'))) =
-            freeAb.map (mapOnTests (tr g)) ≫ freeAb.map (mapOnTests (tr g')) := by
-          dsimp only [mapOnTests]
-          rw [← freeAb.map_comp, ← Functor.whiskerLeft_comp, h_tr]
-        exact (congrArg (fun u ↦ ellAdicPull n u x) h_free).trans
-          (ellAdicPull.comp (freeAb.map (mapOnTests (tr g)))
-            (freeAb.map (mapOnTests (tr g'))) x).symm }
+        exact (congrArg (fun u ↦ ellAdicPull n (freeAb.map (mapOnTests u)) x) h_tr.symm).trans
+          (ellAdicPull.comp_onTests (tr g) (tr g') x).symm }
     (MulSemiringAction.toAlgAut Γ R Ω)
 
 /-- Pull-back along a map `f : X ⟶ Y` of `R`-schemes commutes with the action of `Γ`. -/
@@ -141,24 +143,14 @@ lemma ellAdicCohom.map_galoisAction {X Y : Over (Spec R)} (f : X ⟶ Y) (g : Γ)
     (ellAdicCohom R Ω n).map f.op (galoisAction R Ω Γ Y n g x) =
       galoisAction R Ω Γ X n g ((ellAdicCohom R Ω n).map f.op x) := by
   -- both sides are pull-backs along a composite, and the two composites are the same map
-  let g_aut := MulSemiringAction.toAlgAut Γ R Ω g
-  let fm : ((geomPoints R Ω).op.obj ⟨X⟩).unop ⟶ ((geomPoints R Ω).op.obj ⟨Y⟩).unop :=
-    ((geomPoints R Ω).op.map f.op).unop
-  let tr (Z : Over (Spec R)) :
-      ((geomPoints R Ω).op.obj ⟨Z⟩).unop ⟶ ((geomPoints R Ω).op.obj ⟨Z⟩).unop :=
-    baseChangeTransition (pointsToBase Z.hom) (CommRingCat.ofHom g_aut)
-      (by ext r; exact g_aut.commutes r)
+  let fm := ((geomPoints R Ω).op.map f.op).unop
+  let tr (Z : Over (Spec R)) := geomPoints.autTransition R Ω Z (MulSemiringAction.toAlgAut Γ R Ω g)
   have h_comm : fm ≫ tr Y = tr X ≫ fm := by
     ext B z
     exact baseChangeOf.ext rfl fun _ ↦ rfl
-  have h_free : freeAb.map (mapOnTests fm) ≫ freeAb.map (mapOnTests (tr Y)) =
-      freeAb.map (mapOnTests (tr X)) ≫ freeAb.map (mapOnTests fm) := by
-    dsimp only [mapOnTests]
-    rw [← freeAb.map_comp, ← freeAb.map_comp, ← Functor.whiskerLeft_comp,
-      ← Functor.whiskerLeft_comp, h_comm]
-  exact (ellAdicPull.comp (freeAb.map (mapOnTests fm)) (freeAb.map (mapOnTests (tr Y))) x).trans <|
-    (congrArg (fun u ↦ ellAdicPull n u x) h_free).trans
-      (ellAdicPull.comp (freeAb.map (mapOnTests (tr X))) (freeAb.map (mapOnTests fm)) x).symm
+  exact (ellAdicPull.comp_onTests fm (tr Y) x).trans <| by
+    rw [h_comm]
+    exact (ellAdicPull.comp_onTests (tr X) fm x).symm
 
 /-! ### Comparison with finite coefficients -/
 
