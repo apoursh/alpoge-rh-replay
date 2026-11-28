@@ -2,7 +2,7 @@
 
 > **New priority (Nov 25, 2026).** Luke Sernau has published [lsernau/grh-lean](https://github.com/lsernau/grh-lean): a Lean 4 proof of RH and of GRH for Dirichlet L-functions, based on the same proof (Levent Alpöge's, with Claude). It is far smaller: the compact edition is **about 76,000 lines** and the readable edition about 300,000. Our PR #120 consolidation of the old 15-million-line proof is **paused**. All effort now goes into **optimizing the 300k-line readable edition**, copied into the [`grh/`](grh/) folder of this repo from `main` of [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis). The compact edition is on that repo's `grh-lean` branch and is not the focus.
 >
-> The 300k readable edition is in the **[`grh/`](grh/) folder of this repository**; send PRs here. (It is a copy of `main` of [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis).) Call to action and discussion: see the pinned issue in this repo.
+> The 300k readable edition is in the **[`grh/`](grh/) folder of this repository**; send PRs here. **Auto-research Slack:** <https://join.slack.com/t/autoresearchc-91c4894/shared_invite/zt-4ihm7tzvp-WoYbQ736EJ_kMkpg8U9uRQ>. (It is a copy of `main` of [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis).) Call to action and discussion: see the pinned issue in this repo.
 
 ## Status
 
