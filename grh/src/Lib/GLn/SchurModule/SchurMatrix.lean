@@ -454,24 +454,16 @@ lemma weyl_character {a : Φ → ℕ} (e : ∀ τ : Φ, Fin (a τ) ≃ n τ) (x 
         ∏ τ : Φ, (vandermonde (x τ ∘ e τ)).det =
       ∏ τ : Φ, det (of fun i j : Fin (a τ) ↦
         x τ (e τ i) ^ (diagramWeight (rankAt n) κ (τ, j.rev) + j)) := by
-  -- At each place the character identity is part of the choice of the standard set. By
-  -- `schur_diagonal_eq_prod` the trace is the product over the places of the sums over these sets.
-  have h_place (τ : Φ) :
-      (∑ T : BasisTableau (n τ) (rankAt n τ) (κ τ),
-          ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h), ∏ s : Fin h, x τ (T.val h j s)) *
-          (vandermonde (x τ ∘ e τ)).det =
-        det (of fun i j : Fin (a τ) ↦
-          x τ (e τ i) ^ (diagramWeight (rankAt n) κ (τ, j.rev) + j)) := by
-    have h_card : a τ = rankAt n τ := by simpa using card_congr (e τ)
-    -- The alternant of weight zero is the Vandermonde determinant, the other one that on the right.
-    simpa [alternant, vandermonde, h_card, diagramWeight_apply] using
-      sum_basisTableau_mul_alternant (M := rankAt n τ) (k := κ τ) (e τ) (x τ)
+  -- Expand the trace on diagonal matrices, then use the tableau alternant identity at each place.
   have h_trace : (schur κ fun τ : Φ ↦ Matrix.diagonal (x τ)).trace =
       ∏ τ : Φ, ∑ T : BasisTableau (n τ) (rankAt n τ) (κ τ),
         ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h), ∏ s : Fin h, x τ (T.val h j s) := by
     rw [schur_diagonal_eq_prod, trace_diagonal, Fintype.prod_sum]
   rw [h_trace, ← prod_mul_distrib]
-  exact Finset.prod_congr rfl fun τ _ ↦ h_place τ
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  have h_card : a τ = rankAt n τ := by simpa using card_congr (e τ)
+  simpa [alternant, vandermonde, h_card, diagramWeight_apply] using
+    sum_basisTableau_mul_alternant (M := rankAt n τ) (k := κ τ) (e τ) (x τ)
 
 /-- The Schur matrix of a family of identity matrices is the identity matrix. -/
 @[simp]
