@@ -436,19 +436,23 @@ lemma tie_mem_traceLeftIdeal (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ
       (aeval (MonoidAlgebra.of (MvPolynomial J O) G (φ k)) (ε k.1) *
         (MonoidAlgebra.single (φ k) 1 - 1)) ∈ traceLeftIdeal u 𝒥 := by
   refine mem_traceLeftIdeal_of_forall u 𝒥 fun g ↦ ?_
-  have h_φ (x : Y) :
+  -- Compare the trace families one representation at a time.
+  convert h𝒥.trace_relation_mem g k using 1
+  funext x
+  have h_τ : polyAction J (u x) (MonoidAlgebra.single (τ k) 1 - 1) =
+      (Algebra.ofId O (MvPolynomial J O)).mapMatrix (u x (τ k) - 1) := by
+    rw [map_sub, map_sub, map_one, map_one, polyAction_single, one_smul]
+  have h_φ :
       polyAction J (u x) (aeval (MonoidAlgebra.of (MvPolynomial J O) G (φ k)) (ε k.1) *
         (MonoidAlgebra.single (φ k) 1 - 1)) =
       (Algebra.ofId O (MvPolynomial J O)).mapMatrix (aeval (u x (φ k)) ((X - 1) * ε k.1)) := by
     rw [← polyAction_aeval, mul_comm (X - 1 : O[X])]
     simp
-  -- Evaluate the polynomial at the Frobenius matrix before distributing the trace.
-  simp only [map_sub, map_smul, h_φ, polyAction_single, map_one, one_smul, sub_mul, smul_mul_assoc,
-    trace_sub, trace_smul, smul_eq_mul, map_mul]
-  have h_X : algebraMap (MvPolynomial J O) (MvPolynomial J L) (MvPolynomial.X k.1) =
-      MvPolynomial.X k.1 := by simp
-  simpa only [C_algebraMap_trace, map_mul, map_sub, map_one, sub_mul, trace_sub, h_X] using
-    h𝒥.trace_relation_mem g k
+  rw [map_sub, map_smul, h_τ, h_φ, polyAction_single, one_smul, sub_mul, smul_mul_assoc,
+    ← map_mul, ← map_mul, trace_sub, trace_smul, map_sub, smul_eq_mul,
+    (algebraMap (MvPolynomial J O) (MvPolynomial J L)).map_mul,
+    ← C_algebraMap_trace, ← C_algebraMap_trace]
+  simp only [MvPolynomial.algebraMap_def, MvPolynomial.map_X]
 
 /-- Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`. If the `S`-module `𝒥`
 of families `Y → L[X j]` contains the traces under the `u x` of the `p g` and of the ties times `g`,
